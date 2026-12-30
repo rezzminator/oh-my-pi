@@ -537,6 +537,28 @@ describe("InteractiveMode tray", () => {
 		expect(dockNode("omp.composer.focus")).toBeUndefined();
 	});
 
+	it("lets an extension show an agent in the main view, read which one is shown, and go back", async () => {
+		const mode = await open();
+		const viewed = childSession(new ModelRegistry(authStorage));
+		sub("TrayNext", { session: viewed, status: "running" });
+		const bound = spyOn(mode, "setToolUIContext");
+		await mode.initHooksAndCustomTools();
+		const view = bound.mock.calls[0]?.[0].agentView;
+		if (!view) throw new Error("the interactive UI context has no agentView");
+
+		await view.open("TrayNext");
+		expect(view.current()).toBe("TrayNext");
+		expect(mode.viewSession).toBe(viewed);
+
+		// An id nobody has is refused, and the agent on screen stays.
+		await expect(view.open("NoSuchAgent")).rejects.toThrow("NoSuchAgent");
+		expect(view.current()).toBe("TrayNext");
+
+		await view.close();
+		expect(view.current()).toBeUndefined();
+		expect(mode.viewSession).toBe(session);
+	});
+
 	/** A session on `mock`'s provider, without compaction or retries. */
 	const mockSession = async (
 		mock: MockModel,

@@ -388,6 +388,20 @@ export interface ExtensionComposerHooks {
 	onVimChange(listener: (state: ExtensionComposerVimState) => void): () => void;
 }
 
+/** The interactive main view, which shows the main session or one of its agents. */
+export interface ExtensionAgentView {
+	/** Id of the agent on screen; `undefined` while the main session is. */
+	current(): string | undefined;
+	/**
+	 * Show agent `id`, as picking it in the Agent Hub does: a parked agent is revived, and an agent
+	 * an extension runs elsewhere opens its transcript instead. Rejects with a message fit for
+	 * `notify` when it cannot be shown. A newer request replaces one still reviving its agent.
+	 */
+	open(id: string): Promise<void>;
+	/** Return to the main session; does nothing while it is on screen. */
+	close(): Promise<void>;
+}
+
 /** Wrap the current autocomplete provider with additional behavior (pi-compatible). */
 export type AutocompleteProviderFactory = (current: AutocompleteProvider) => AutocompleteProvider;
 
@@ -595,6 +609,9 @@ export interface ExtensionUIContext {
 
 	/** Hooks on the built-in composer; absent where there is none (RPC, ACP, print mode). */
 	readonly composer?: ExtensionComposerHooks;
+
+	/** Switch the main view between the main session and its agents; absent where there is none (RPC, ACP, print mode). */
+	readonly agentView?: ExtensionAgentView;
 
 	/** Get the current theme for styling. */
 	readonly theme: ExtensionTheme;

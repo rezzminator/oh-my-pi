@@ -1168,6 +1168,7 @@ Supported:
 - dialogs: `select`, `confirm`, `input` (honors `ExtensionUIDialogOptions.secret` by masking typed characters as bullets), `editor`, optional `askDialog`, optional `searchSelect` (a selector over options a source fetches as the user types, with "Load more…" paging; call the `searchSelect(ui, title, source)` helper, which falls back to `select` plus an `input` search step on hosts without it, such as RPC and ACP)
 - input editing: `setEditorText`, `getEditorText`, `pasteToEditor`, `editor`; `supportsEditor` indicates whether paste updates a local or remote composer (absent means unsupported)
 - autocomplete stacking: `addAutocompleteProvider(factory)` wraps the built-in editor provider (factories apply in registration order and re-apply on every slash-command refresh)
+- agent view: `agentView.open(id)` shows a subagent in the main view, as picking it in the Agent Hub does (it rejects with a message to show when it cannot), `agentView.close()` returns to the main session, and `agentView.current()` is the id of the agent on screen, `undefined` for the main session
 - terminal title and working message (`setTitle`, `setWorkingMessage`)
 - notifications/status/editor text/terminal input/custom overlays
 - theme listing/loading by name (`setTheme` supports string names)
@@ -1373,7 +1374,7 @@ Unsupported/no-op in RPC implementation:
 
 - `onTerminalInput`
 - `custom`; optional `askDialog` is absent
-- `getEditorText` returns `""`; `composer` is absent
+- `getEditorText` returns `""`; `composer` and `agentView` are absent
 - `setFooter`, `setHeader`, `addAutocompleteProvider`
 - `setWorkingMessage`
 - theme switching/loading (`setTheme` returns failure)

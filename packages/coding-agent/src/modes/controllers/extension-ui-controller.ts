@@ -303,6 +303,11 @@ export class ExtensionUiController {
 					this.showHookEditor(title, prefill, { ...dialogOptions, signal }, editorOptions),
 				),
 			addAutocompleteProvider: factory => this.ctx.addAutocompleteProvider(factory),
+			agentView: {
+				current: () => this.ctx.focusedAgentId,
+				open: id => this.ctx.focusAgentSession(id),
+				close: () => this.ctx.unfocusSession(),
+			},
 			composer: {
 				addKeyHandler: handler => this.ctx.composer.addKeyHandler(key => handler(key)),
 				addDecorator: decorator => this.ctx.composer.addDecorator(decorator),
