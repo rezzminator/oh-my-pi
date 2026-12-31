@@ -22,6 +22,7 @@ import type { SetupScene } from "../types";
 import { keyLabel } from "./choice";
 import { actionKeyId } from "../../keys/hints";
 import { formatKey } from "@oh-my-pi/pi-tui/theme/keys";
+import { copyToClipboard } from "../../../utils/clipboard";
 
 const SCENE_TITLE = "Sign in to your providers";
 const SHEET_ROLE = "omp.setup.sheet";
@@ -123,6 +124,7 @@ export const signInScene: SetupScene = {
 				providerId,
 				() => close(state),
 				url => host.openInBrowser?.(url),
+				copyToClipboard,
 			);
 			batch(() => {
 				outcome.set(undefined);

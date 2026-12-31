@@ -90,6 +90,41 @@ describe("login dialog", () => {
 		}
 	});
 
+	it("copies the link on Ctrl+Y alone, and says so where the key was named", async () => {
+		const copied: string[] = [];
+		const state = new LoginDialogState(
+			"openrouter",
+			() => {},
+			() => {},
+			async url => {
+				copied.push(url);
+			},
+		);
+		const url = "https://accounts.example.com/authorize?state=1";
+		state.showAuth(url);
+		void state.showManualInput("Paste the code:").catch(() => {});
+		const term = createTestTerminal(() => ({ layer: LoginDialog({ state }) }), {
+			columns: 80,
+			rows: 24,
+			theme: loadThemeSync("dark"),
+		});
+		try {
+			expect(term.screen().join("\n")).toContain("to copy the link");
+			expect(copied).toEqual([]);
+			term.focus(term.surface.layer()[0]!);
+			term.press("ctrl+y");
+			await Promise.resolve();
+			term.render();
+			expect(copied).toEqual([url]);
+			const screen = term.screen().join("\n");
+			expect(screen).toContain("Link copied to the clipboard");
+			expect(screen).not.toContain("to copy the link");
+		} finally {
+			term.dispose();
+			state.cancel();
+		}
+	});
+
 	it("opens the authorization URL and links every wrapped URL row to the complete URL", () => {
 		const opened: string[] = [];
 		const state = new LoginDialogState(

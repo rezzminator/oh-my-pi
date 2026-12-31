@@ -2585,6 +2585,7 @@ export class SelectorController {
 				if (message) this.ctx.showStatus(message);
 			},
 			openPath,
+			copyToClipboard,
 		);
 		const handle = this.ctx.showEditorAreaDialog(() => LoginDialog({ state: dialog }));
 		try {

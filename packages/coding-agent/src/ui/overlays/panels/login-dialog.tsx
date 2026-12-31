@@ -38,6 +38,10 @@ const RETRY_MESSAGE = "Couldn't complete sign-in with that. Paste the address fr
 /** Status while the browser half runs and the provider reports nothing. */
 const BROWSER_WAIT = "Waiting for you to finish in the browser…";
 
+/** Copies the sign-in link: fullscreen takes the mouse, so the terminal cannot select it. */
+const COPY_KEY = "ctrl+y";
+const COPY_HINT = `${formatKeyHint(COPY_KEY)} to copy the link`;
+
 /** A text field of the flow. */
 export interface LoginField {
 	readonly text: Signal<string>;
@@ -115,6 +119,7 @@ export class LoginDialogState {
 		providerId: string,
 		readonly onComplete: (success: boolean, message?: string) => void,
 		readonly openUrl: (url: string) => void,
+		readonly copyUrl?: (url: string) => Promise<void>,
 	) {
 		const provider = getOAuthProviders().find(p => p.id === providerId);
 		const name = provider?.name || providerId;
@@ -153,6 +158,7 @@ export class LoginDialogState {
 				href: url,
 			},
 		];
+		if (this.copyUrl) pieces.push({ kind: "text", text: COPY_HINT, style: "dim" });
 		if (launchUrl && launchUrl !== url) {
 			pieces.push({
 				kind: "text",
@@ -283,6 +289,22 @@ export class LoginDialogState {
 		this.steps.set([...untrack(this.steps), { kind: "progress", message: stripEscapes(message) }]);
 	}
 
+	/** Copies the link on screen and says so in place of the key's hint; false when there is none to copy. */
+	copyLink(): boolean {
+		const url = untrack(this.auth)?.url;
+		if (!url || !this.copyUrl) return false;
+		void this.copyUrl(url).then(() => {
+			this.pieces.set(
+				untrack(this.pieces).map(piece =>
+					piece.kind === "text" && piece.text === COPY_HINT
+						? { ...piece, text: "Link copied to the clipboard" }
+						: piece,
+				),
+			);
+		});
+		return true;
+	}
+
 	/** Submit the live field (Enter, Continue). */
 	submit(): void {
 		const resolve = this.#resolve;
@@ -377,6 +399,7 @@ export function LoginDialog(props: { readonly state: LoginDialogState }): JSXNod
 			role={() => (nativeRendering() ? undefined : "omp.login")}
 			onKey={key => {
 				if (matchesSelectCancel(key)) state.cancel();
+				else if (key.id === COPY_KEY && state.copyLink()) return true;
 				else if (getKeybindings().matches(key, "tui.input.submit")) state.submit();
 				else {
 					const field = untrack(state.field);
