@@ -11,7 +11,7 @@ import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
 import { HistoryStorage } from "@oh-my-pi/pi-coding-agent/session/history-storage";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
 import { executeBuiltinSlashCommand } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
-import type { UiNode } from "@oh-my-pi/pi-tui";
+import { UiNode } from "@oh-my-pi/pi-tui";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { createModeTerminal, type ModeTerminal } from "../../helpers/mode-terminal";
 
@@ -91,6 +91,35 @@ describe("/jobs in the native terminal", () => {
 		term.press("escape");
 		await term.waitFor(() => !mode.shell.overlays.open());
 		expect(mode.shell.transcript.blocks()).toEqual(transcript);
+	});
+
+	// A click on a job's line opens the sheet over the chat in a plain terminal too, where nothing else says
+	// that the keys moved to it.
+	it.each([
+		["fits", 40],
+		["is taller than the screen", 14],
+	])("covers the chat under it and names the key that closes it when the sheet %s", async (_name, rows) => {
+		native = false;
+		term.resize(120, rows);
+		mode.present(() => new UiNode("text", { text: Array.from({ length: 40 }, () => "#".repeat(120)).join("\n") }));
+		await term.waitFor(screen => screen.some(row => row.includes("####")));
+		const id = job(Array.from({ length: 11 }, (_, line) => `echo step ${line}`).join("\n"));
+
+		mode.showJobsSheet(id);
+		await term.waitFor(screen => screen.some(row => row.includes("Background jobs")));
+
+		const screen = term.screen();
+		const own = screen.filter(row => /Background jobs|echo step/.test(row)).join("\n");
+		expect(own).toContain("echo step 0");
+		expect(own).not.toContain("#");
+		const top = screen.findIndex(row => row.includes("Background jobs"));
+		const bottom = screen.findIndex((row, at) => at > top && /^╰─+╯$/.test(row));
+		expect(bottom).toBeGreaterThan(top);
+		expect(screen.slice(top, bottom + 1).join("\n")).not.toContain("#");
+		expect(screen[bottom - 1]).toMatch(/x cancel job · \S+ close/);
+
+		term.press("escape");
+		await term.waitFor(after => after.every(row => !row.includes("Background jobs")));
 	});
 
 	it("`/jobs kill <id>` cancels the running job through the TUI dispatcher", async () => {

@@ -112,6 +112,8 @@ export interface JobsPanelProps {
 	readonly refresh?: Accessor<unknown>;
 	/** Wall clock (ms); default `Date.now`. */
 	readonly now?: () => number;
+	/** The terminal's height: its sheet is cut to fit. */
+	readonly screenRows?: Accessor<number>;
 }
 
 const STATUS_LABEL: Record<JobsPanelJob["status"], string> = {
@@ -255,9 +257,12 @@ export function JobsPanel(props: JobsPanelProps): JSXNode {
 		select(next?.id);
 	};
 
+	// An evicted job can stay selected for inspection, but cannot be cancelled.
+	const cancellable = (id: string): boolean =>
+		source.cancel !== undefined && snapshot().jobs.running.some(job => job.id === id);
+
 	const cancel = (id: string | undefined): void => {
-		// An evicted job can stay selected for inspection, but cannot be cancelled.
-		if (id !== undefined && snapshot().jobs.running.some(job => job.id === id)) source.cancel?.(id);
+		if (id !== undefined && cancellable(id)) source.cancel?.(id);
 	};
 
 	const onAction = (act: string, event: { readonly key: string; readonly value?: unknown }): void => {
@@ -313,6 +318,8 @@ export function JobsPanel(props: JobsPanelProps): JSXNode {
 			running,
 			rows: termRows,
 			selected: selected ? jobs.indexOf(selected) : -1,
+			cancellable: selected !== undefined && cancellable(selected.id),
+			screenRows: props.screenRows?.(),
 			detail: selected ? termDetail(selected, detail(), shown()) : undefined,
 		};
 	});

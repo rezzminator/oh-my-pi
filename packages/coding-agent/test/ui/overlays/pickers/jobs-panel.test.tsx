@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import { createRoot, resolveChildren, signal, type UiNode } from "@oh-my-pi/pi-tui";
 import { bubbleEvent, bubbleKey, pathTo } from "@oh-my-pi/pi-tui/dispatch";
 import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
+import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import {
 	JobsPanel,
@@ -76,7 +77,11 @@ test("moves selection across a painted heading and cancels a tab without selecti
 		const theme = currentTheme();
 		const env = staticEnvironment(theme);
 		const last = theme.symbols.symbol("tree.last");
-		const groupRows = () => paintNode(env, root, 80).rows.slice(3, 7);
+		// Each row without the box's sides and padding.
+		const groupRows = () =>
+			paintNode(env, root, 80)
+				.rows.slice(3, 7)
+				.map(row => stripEscapes(row).slice(2, -2).trimEnd());
 		expect(groupRows()).toEqual([
 			`> ${last} running  bash 1.0s  sort ledger`,
 			"  Verify",
